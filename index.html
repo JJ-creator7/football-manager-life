@@ -1,241 +1,201 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Football Manager Life</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Apple SD Gothic Neo,Malgun Gothic,sans-serif;background:#f3f6ff;color:#17202e}
-header{background:#16213e;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;background:#eef2ff;color:#111}
+header{background:#16264a;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
 header b{font-size:20px} header span{font-size:12px;opacity:.8}
-.wrap{max-width:1080px;margin:0 auto;padding:14px}
-.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 6px 20px rgba(0,0,0,.06);margin-bottom:12px}
-h2{margin:4px 0 10px;font-size:19px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:700px){.grid{grid-template-columns:1fr} header{flex-direction:column;align-items:flex-start;gap:6px}}
-button{border:0;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer;background:#1e6bff;color:#fff;min-height:44px}
-button.ghost{background:#eef2ff;color:#1e3a8a} button.green{background:#16a34a} button.orange{background:#f59e0b}
-input,select,textarea{width:100%;padding:11px;border:1.5px solid #dbe2ef;border-radius:12px;font-size:14px;background:#fff;color:#111}
-.pill{display:inline-block;padding:5px 9px;border-radius:999px;background:#fff3c4;font-size:12px;font-weight:800}
-.team{border:2px solid #e8edff;border-radius:14px;padding:12px;cursor:pointer;background:#fbfcff}
-.team.sel{border-color:#1e6bff;background:#eef5ff}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.badge{background:#e0f2fe;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:800}
-table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:8px 6px;border-bottom:1px solid #eee;text-align:left}
-.pitch{width:100%;max-width:560px;aspect-ratio:7/10;background:#2f9e5f;border:4px solid #fff;border-radius:12px;position:relative;margin:10px auto;overflow:hidden}
-.line{position:absolute;border:2px solid rgba(255,255,255,.9)} .dot{position:absolute;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#fff;border:1px solid #fff}
-.ball{position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;border:2px solid #111;transition:all .6s;z-index:5}
-.log{background:#0f172a;color:#d7e6ff;border-radius:12px;padding:12px;height:150px;overflow:auto;font-size:13px;line-height:1.6}
-.small{font-size:12px;color:#5b6b82} .score{font-size:38px;font-weight:900;text-align:center}
-.tab{padding:10px 12px;border-radius:999px;background:#eef2ff;font-weight:800;cursor:pointer;border:0;color:#1e3a8a;min-height:44px}
-.tab.on{background:#1e6bff;color:#fff}
-</style>
-</head>
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+input{width:100%;padding:12px;border:1.5px solid #dbe2f0;border-radius:10px;font-size:15px}
+label{font-size:13px;color:#555;display:block;margin:10px 0 5px}
+.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:pointer;font-size:15px}
+.blue{background:#2563eb;color:#fff}.green{background:#16a34a;color:#fff}.light{background:#eef2ff;color:#1e40af}.gray{background:#f1f5f9;color:#333}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.league{border:2px solid #e5e7eb;border-radius:12px;padding:12px;cursor:pointer;background:#fff}
+.league.sel{border-color:#2563eb;background:#eff6ff}
+.team{border:1px solid #e5e7eb;border-radius:10px;padding:10px;cursor:pointer;display:flex;justify-content:space-between}
+.team.sel{border-color:#2563eb;background:#eff6ff}
+.pitch{background:#22c55e;border-radius:12px;padding:14px;color:#fff;min-height:340px;position:relative}
+.dot{position:absolute;width:44px;height:44px;background:#fff;color:#111;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;text-align:center;line-height:1.1;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer}
+.dot.sel{outline:3px solid #facc15}
+.small{font-size:13px;color:#555}.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}
+.msg{margin-top:10px;font-size:14px;color:#dc2626;min-height:20px}
+.ok{color:#16a34a}
+</style></head>
 <body>
-<header><div><b>⚽ Football Manager Life</b><br><span>26-27 시즌 · 나만의 커리어</span></div><div id="authStatus" class="small" style="color:#fff">로그인 필요</div></header>
+<header><div><b>⚽ Football Manager Life</b><br><span>26-27 시즌 · 나만의 커리어</span></div><div id="topStatus">로그인 필요</div></header>
 <div class="wrap">
-
-<!-- 로그인 / 계정별 세이브 -->
-<div class="card" id="authCard">
-<h2>1. 로그인 - 사람마다 세이브 따로 저장됨</h2>
+<div class="card" id="loginCard">
+<h2 style="margin:0">1. 로그인 - 사람마다 세이브 따로 저장됨</h2>
 <p class="small">이메일로 계정 만들면 내 세이브만 따로 저장돼. 남이 내 세이브를 못 건드려.</p>
-<div class="grid">
-<div><label class="small">이메일</label><input id="email" placeholder="example@email.com"></div>
-<div><label class="small">비밀번호 (6자 이상)</label><input id="pw" type="password" placeholder="비밀번호"></div>
+<div class="grid"><div><label>이메일</label><input id="email" placeholder="example@email.com"></div>
+<div><label>비밀번호 (6자 이상)</label><input id="pw" type="password" placeholder="비밀번호"></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+<button class="btn blue" onclick="doSignup()">회원가입</button>
+<button class="btn green" onclick="doLogin()">로그인</button>
+<button class="btn light" onclick="doLogout()">로그아웃</button>
+<button class="btn gray" onclick="startGuest()">게스트로 해보기</button>
 </div>
-<div class="row" style="margin-top:10px">
-<button onclick="signUp()">회원가입</button>
-<button class="green" onclick="signIn()">로그인</button>
-<button class="ghost" onclick="signOut()">로그아웃</button>
-<button class="ghost" onclick="continueGuest()">게스트로 해보기</button>
+<div id="authMsg" class="msg"></div>
+<p class="small" style="color:#2563eb">💡 게스트는 이 기기에만 저장돼. 친구랑 따로 하려면 회원가입이 좋아.</p>
 </div>
-<p id="authMsg" class="small"></p>
-</div>
-
-<!-- 튜토리얼 2단계 -->
-<div class="card" id="tutorialCard">
-<h2>처음이면 2단계만!</h2>
+<div class="card"><h2 style="margin:0">처음이면 2단계만!</h2>
 <p><b>STEP 1.</b> 위에서 로그인 → 아래에서 리그 고르기</p>
 <p><b>STEP 2.</b> 팀 고르고 [시즌 시작] 누르기. 끝!</p>
-<p class="small">시즌 목표는 처음엔 2개만 보여주고, 하나씩 깨면 다음이 열려.</p>
+<p class="small">시즌 목표는 처음엔 2개만 보여주고, 하나씩 깨면 다음이 열려.</p></div>
+<div id="gameArea" class="hidden">
+<div class="card"><h2 style="margin:0">2. 리그 고르기</h2><div id="leagueList" class="grid" style="margin-top:12px"></div></div>
+<div class="card"><h2 style="margin:0">3. 팀 고르기 <span id="teamLeague" class="small"></span></h2><div id="teamList" style="margin-top:12px;display:grid;gap:8px"></div>
+<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+<label style="flex:1">포메이션 <select id="formation" style="width:100%;padding:10px;border-radius:8px"><option>4-3-3</option><option>4-4-2</option><option>4-2-3-1</option><option>3-5-2</option><option>4-3-1-2</option></select></label>
+<label style="flex:1">난이도 <select id="diff" style="width:100%;padding:10px;border-radius:8px"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option></select></label>
 </div>
-
-<!-- 게임 본체 -->
-<div id="game" style="display:none">
-
-<div class="card">
-<div class="row">
-<button class="tab on" onclick="showTab('home',this)">홈</button>
-<button class="tab" onclick="showTab('squad',this)">스쿼드</button>
-<button class="tab" onclick="showTab('match',this)">경기</button>
-<button class="tab" onclick="showTab('market',this)">이적시장</button>
-<button class="tab" onclick="showTab('rank',this)">랭킹</button>
-<button class="tab" onclick="showTab('feedback',this)">피드백</button>
+<button class="btn blue" style="width:100%;margin-top:12px" onclick="startSeason()">시즌 시작</button>
+<div id="seasonMsg" class="msg"></div></div>
+<div class="card" id="myClubCard" style="display:none">
+<h2 style="margin:0">내 클럽 <span id="myClubName"></span> <span id="myClubOvr" class="small"></span></h2>
+<p class="small" id="myClubInfo"></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="btn green" onclick="playMatch()">▶ 다음 경기 하기</button>
+<button class="btn light" onclick="showTable()">순위표 보기</button>
+<button class="btn light" onclick="showMarket()">이적시장</button>
+<button class="btn gray" onclick="saveNow()">💾 저장</button>
 </div>
+<div id="matchResult" style="margin-top:12px"></div>
+<div id="tableArea" style="margin-top:12px"></div>
+<div id="marketArea" style="margin-top:12px"></div>
 </div>
-
-<div id="tab-home" class="tabpage">
-<div class="card">
-<h2>리그 선택</h2>
-<div class="row">
-<button class="ghost" onclick="pickLeague('【entity-EPL¦canonical_name=EPL】')">🏴󐁧󐁢󐁥󐁮󐁧󐁿 프리미어리그</button>
-<button class="ghost" onclick="pickLeague('LaLiga')">🇪🇸 라리가</button>
-<button class="ghost" onclick="pickLeague('Bundes')">🇩🇪 분데스리가</button>
-<button class="ghost" onclick="pickLeague('SerieA')">🇮🇹 세리에A</button>
-<button class="ghost" onclick="pickLeague('Ligue1')">🇫🇷 리그앙</button>
-</div>
-<p class="small">난이도:
-<select id="difficulty" onchange="setDifficulty()" style="width:160px;display:inline-block">
-<option value="easy">Easy - 상대 OVR -3, 예산 +30%</option>
-<option value="normal" selected>Normal</option>
-<option value="hard">Hard - 상대 OVR +3, 예산 -20%, 체력 소모↑</option>
-</select></p>
-<h2 style="margin-top:14px">팀 선택</h2>
-<div id="teamList" class="grid"></div>
-<div class="row" style="margin-top:12px">
-<button class="green" onclick="startSeason()">시즌 시작</button>
-<button class="ghost" onclick="saveGame()">💾 저장하기</button>
-<button class="ghost" onclick="loadGame()">📂 불러오기</button>
-</div>
-<p id="seasonInfo" class="small"></p>
-</div>
-
-<div class="card">
-<h2>시즌 목표 <span class="pill">하나씩 열림</span></h2>
-<div id="goals"></div>
+<div class="card" id="tacticCard" style="display:none">
+<h2 style="margin:0">전술 보드 - 선수를 눌러서 자리 바꾸기</h2>
+<p class="small">선수를 누르면 노랗게 선택돼. 다른 선수를 누르면 두 선수가 자리를 바꿔.</p>
+<div class="pitch" id="pitch"></div>
+<div id="compareBox" class="small" style="margin-top:10px"></div>
 </div>
 </div>
-
-<div id="tab-squad" class="tabpage" style="display:none">
-<div class="card"><h2>내 스쿼드 - <span id="myTeamName"></span></h2>
-<p class="small">포메이션: <select id="formation" onchange="changeFormation()" style="width:180px;display:inline-block"><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>4-2-3-1</option></select> · 선수 클릭하면 교체 후보와 바꿀 수 있어</p>
-<table><thead><tr><th>포지션</th><th>이름</th><th>등번호</th><th>OVR</th><th>체력</th><th>상태</th></tr></thead><tbody id="squadBody"></tbody></table>
 </div>
-</div>
-
-<div id="tab-match" class="tabpage" style="display:none">
-<div class="card">
-<h2>다음 경기</h2>
-<div class="score" id="scoreBoard">0 - 0</div>
-<p style="text-align:center"><span id="matchVs">팀을 먼저 선택해</span> · <span id="matchMin">0'</span></p>
-<div class="pitch" id="pitch">
-<div class="line" style="left:20%;top:0;width:60%;height:14%;border-top:0"></div>
-<div class="line" style="left:20%;bottom:0;width:60%;height:14%;border-bottom:0"></div>
-<div class="line" style="left:0;top:50%;width:100%;height:0"></div>
-<div id="dots"></div>
-<div class="ball" id="ball" style="left:50%;top:50%"></div>
-</div>
-<div class="row" style="justify-content:center">
-<button class="green" id="startBtn" onclick="playMatch()">▶ 경기 시작</button>
-<button class="ghost" onclick="subPlayer()">🔄 교체하기</button>
-</div>
-<div class="log" id="matchLog">아직 경기 전이야. [경기 시작]을 눌러봐.</div>
-<div class="card" style="margin-top:12px"><h2>경기 리포트 - 전술 Before / After</h2><div id="report">경기 끝나면 여기가 채워져.</div></div>
-</div>
-</div>
-
-<div id="tab-market" class="tabpage" style="display:none">
-<div class="card"><h2>이적시장 - 100명 중 추천</h2><p class="small">예산: <b id="budget">0</b> · 현실적 이적만 가능해. 예: 레알 → 바르사 직접 이적은 차단됨</p>
-<div id="marketList" class="grid"></div>
-</div>
-</div>
-
-<div id="tab-rank" class="tabpage" style="display:none">
-<div class="card"><h2>🏆 랭킹</h2><p class="small">시즌 끝나면 자동 등록돼.</p><div id="rankList"></div><div class="row"><button onclick="loadRank()">랭킹 새로고침</button></div></div>
-</div>
-
-<div id="tab-feedback" class="tabpage" style="display:none">
-<div class="card"><h2>💬 피드백</h2><textarea id="fbText" placeholder="버그, 원하는 기능 적어줘!"></textarea><div class="row" style="margin-top:8px"><button onclick="sendFeedback()">보내기</button></div><p id="fbMsg" class="small"></p><div id="fbList"></div></div>
-</div>
-
-</div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// ============ 여기가 키! YOUR_SUPABASE 검색하면 바로 나옴 ============
-const SUPABASE_URL = "https://nfrntmxfexvemfjvcldx.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_hqQ1S-T7uFbwu2JUSf9dfw_rvToAEJD";
-let supabaseClient = null;
-try{ if(SUPABASE_URL.startsWith("https")) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }catch(e){}
-let currentUser = null;
-let isGuest = false;
-let league = "【entity-EPL¦canonical_name=EPL】", myTeam = null, difficulty = "normal", budget = 100, points = 0, wins = 0, played = 0, goalsFor = 0;
-let formation = "4-3-3";
-let squad = [];
-let goalsUnlocked = 2;
-
-const TEAMS = {
-【entity-EPL¦canonical_name=EPL】:[{name:"Arsenal",players:[["Saka","RW",91,7],["Odegaard","CAM",90,8],["Rice","CDM",89,41],["Saliba","CB",89,2],["Raya","GK",88,1]]},
-{name:"Man City",players:[["Haaland","ST",92,9],["Foden","CAM",90,47],["Rodri","CDM",91,16],["Dias","CB",89,3],["Ederson","GK",88,31]]},
-{name:"Liverpool",players:[["Salah","RW",91,11],["Wirtz","CAM",90,10],["Van Dijk","CB",90,4],["Alisson","GK",89,1]]},
-{name:"Chelsea",players:[["Palmer","CAM",89,10],["Caicedo","CDM",88,25],["Cucurella","LB",86,3]]}],
-LaLiga:[{name:"【entity-Real Madrid¦canonical_name=Real Madrid】",players:[["Vinicius Jr","LW",91,7],["Mbappe","ST",92,9],["Bellingham","CAM",90,10],["Valverde","CM",89,8],["Courtois","GK",90,1]]},
-{name:"【entity-Barcelona¦canonical_name=Barcelona】",players:[["Yamal","RW",91,19],["Pedri","CM",90,8],["Lewandowski","ST",89,9],["Kounde","CB",87,23]]},
-{name:"Atletico Madrid",players:[["Alvarez","ST",89,19],["Oblak","GK",90,13],["Llorente","CM",86,14]]}],
-Bundes:[{name:"Bayern",players:[["Kane","ST",91,9],["Olise","RW",89,17],["Kimmich","CM",89,6],["Neuer","GK",88,1]]}],
-SerieA:[{name:"Inter",players:[["Lautaro","ST",89,10],["Barella","CM",88,23],["Sommer","GK",88,1]]}],
-Ligue1:[{name:"PSG",players:[["Dembele","RW",90,10],["Kvaratskhelia","LW",89,7],["Hakimi","RB",88,2]]}]
+let currentUser=null, isGuest=false, selectedLeague='【entity-Premier League¦canonical_name=Premier League】', selectedTeam=null, mySave=null;
+const LEAGUES={
+'【entity-Premier League¦canonical_name=Premier League】':['【entity-Arsenal¦canonical_name=Arsenal】','Man City','【entity-Liverpool¦canonical_name=Liverpool】','【entity-Chelsea¦canonical_name=Chelsea】','Man United','【entity-Tottenham¦canonical_name=Tottenham Hotspur】'],
+'【entity-La Liga¦canonical_name=La Liga】':['【entity-Real Madrid¦canonical_name=Real Madrid】','【entity-Barcelona¦canonical_name=Barcelona】','【entity-Atletico Madrid¦canonical_name=Atletico Madrid】','【entity-Sevilla¦canonical_name=Sevilla】','Real Sociedad','Villarreal'],
+'Bundesliga':['Bayern Munich','Dortmund','Leverkusen','Leipzig','Stuttgart','Frankfurt'],
+'Serie A':['Inter','AC Milan','Juventus','Napoli','Roma','Atalanta'],
+'Ligue 1':['PSG','Marseille','Monaco','Lille','Lyon','Nice'],
+'K League':['Jeonbuk','Ulsan','Seoul','Pohang','Daegu','Jeju']
 };
-const MARKET = [
-{name:"Isak",pos:"ST",ovr:89,price:110,from:"Newcastle"}, {name:"Gyokeres",pos:"ST",88,price:85,from:"Arsenal"},
-{name:"Wirtz",pos:"CAM",90,price:130,from:"Liverpool"}, {name:"Musiala",pos:"CAM",90,price:140,from:"Bayern"},
-{name:"Saka",pos:"RW",91,price:150,from:"Arsenal"}, {name:"Yamal",pos:"RW",91,price:180,from:"【entity-Barcelona¦canonical_name=Barcelona】"},
-{name:"Haaland",pos:"ST",92,price:200,from:"Man City"}, {name:"Mbappe",pos:"ST",92,price:200,from:"【entity-Real Madrid¦canonical_name=Real Madrid】"},
-{name:"Bellingham",pos:"CAM",90,price:150,from:"【entity-Real Madrid¦canonical_name=Real Madrid】"}, {name:"Valverde",pos:"CM",89,price:120,from:"【entity-Real Madrid¦canonical_name=Real Madrid】"},
-{name:"Odegaard",pos:"CAM",90,price:120,from:"Arsenal"}, {name:"Rice",pos:"CDM",89,price:110,from:"Arsenal"}
-];
-
-function showTab(id,btn){ document.querySelectorAll(".tabpage").forEach(e=>e.style.display="none"); document.getElementById("tab-"+id).style.display="block"; document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on")); btn.classList.add("on"); if(id==="market") renderMarket(); if(id==="rank") loadRank(); }
-function pickLeague(l){ league=l; renderTeams(); }
-function renderTeams(){ const el=document.getElementById("teamList"); el.innerHTML=""; TEAMS[league].forEach(t=>{ const d=document.createElement("div"); d.className="team"+(myTeam&&myTeam.name===t.name?" sel":""); d.innerHTML="<b>"+t.name+"</b><div class='small'>"+league+" · 26-27 스쿼드</div>"; d.onclick=()=>{ myTeam=t; squad=makeSquad(t); renderTeams(); renderSquad(); document.getElementById("myTeamName").innerText=t.name; }; el.appendChild(d); }); }
-function makeSquad(team){ let base=[]; team.players.forEach(p=>base.push({name:p[0],pos:p[1],ovr:p[2],num:p[3],stamina:100,starter:true})); while(base.length<16){ base.push({name:"유스 "+(base.length+1),pos:["GK","CB","LB","RB","CM","CDM","CAM","LW","RW","ST"][base.length%10],ovr:74+Math.floor(Math.random()*6),num:20+base.length,stamina:100,starter:base.length<11}); } return base; }
-function renderSquad(){ const tb=document.getElementById("squadBody"); if(!myTeam) return; tb.innerHTML=""; squad.forEach((p,i)=>{ const tr=document.createElement("tr"); tr.innerHTML="<td>"+p.pos+"</td><td>"+p.name+"</td><td>"+p.num+"</td><td><b>"+p.ovr+"</b></td><td>"+p.stamina+"</td><td>"+(p.starter?"주전":"후보")+"</td>"; tr.onclick=()=>{ squad.forEach(s=>s.starter=false); squad.slice(0,11).forEach(s=>s.starter=true); p.starter=!p.starter; renderSquad(); renderPitch(); }; tb.appendChild(tr); }); renderPitch(); updateInfo(); }
-function updateInfo(){ document.getElementById("seasonInfo").innerText = myTeam ? myTeam.name+" · "+played+"경기 "+wins+"승 "+points+"점 · 득점 "+goalsFor+" · 예산 "+budget : ""; document.getElementById("budget").innerText = budget; renderGoals(); }
-function renderGoals(){ const g=document.getElementById("goals"); const all=["첫 경기 승리하기","3경기 무패","10골 넣기","이적시장에서 1명 영입","시즌 1위 달성"]; g.innerHTML=""; all.slice(0,goalsUnlocked).forEach((x,i)=>{ g.innerHTML+="<div>🎯 "+x+" "+(i===0&&wins>0?"✅ 완료":"")+"</div>"; }); if(goalsUnlocked<all.length) g.innerHTML+="<div class='small'>다음 목표는 현재 목표를 깨면 열려</div>"; }
-function changeFormation(){ formation=document.getElementById("formation").value; renderPitch(); }
-function setDifficulty(){ difficulty=document.getElementById("difficulty").value; if(difficulty==="easy") budget=130; if(difficulty==="normal") budget=100; if(difficulty==="hard") budget=80; updateInfo(); }
-function startSeason(){ if(!myTeam) return alert("팀 먼저 골라!"); played=0;wins=0;points=0;goalsFor=0; updateInfo(); document.getElementById("matchVs").innerText=myTeam.name+" vs 다음 상대"; alert(myTeam.name+" 시즌 시작!"); }
-function renderPitch(){ const dots=document.getElementById("dots"); if(!dots) return; dots.innerHTML=""; const coords=[{x:50,y:92},{x:20,y:75},{x:40,y:75},{x:60,y:75},{x:80,y:75},{x:30,y:55},{x:50,y:55},{x:70,y:55},{x:25,y:30},{x:50,y:30},{x:75,y:30}]; squad.slice(0,11).forEach((p,i)=>{ const c=coords[i]||{x:50,y:50}; const d=document.createElement("div"); d.className="dot"; d.style.left=c.x+"%"; d.style.top=c.y+"%"; d.style.background=p.pos==="GK"?"#f59e0b":p.pos==="CB"||p.pos==="LB"||p.pos==="RB"?"#2563eb":p.pos==="CDM"||p.pos==="CM"||p.pos==="CAM"?"#16a34a":"#dc2626"; d.innerText=p.name.slice(0,2); d.title=p.name+" "+p.pos+" "+p.ovr; dots.appendChild(d); }); }
+const PLAYERS={
+'【entity-Arsenal¦canonical_name=Arsenal】':[['Raya',89,'GK'],['Saliba',88,'DF'],['Gabriel',87,'DF'],['Saka',90,'FW'],['Odegaard',89,'MF'],['Rice',88,'MF']],
+'Man City':[['Ederson',88,'GK'],['Dias',88,'DF'],['Gvardiol',87,'DF'],['Rodri',90,'MF'],['Foden',89,'MF'],['Haaland',92,'FW']],
+'【entity-Liverpool¦canonical_name=Liverpool】':[['Alisson',89,'GK'],['Van Dijk',89,'DF'],['Konate',86,'DF'],['Szoboszlai',86,'MF'],['Salah',91,'FW'],['Ekitike',84,'FW']],
+'Real Madrid':[['Courtois',90,'GK'],['Militao',87,'DF'],['Huijsen',84,'DF'],['Valverde',89,'MF'],['Bellingham',90,'MF'],['Mbappe',93,'FW'],['Vinicius',91,'FW']],
+'Barcelona':[['Garcia',85,'GK'],['Kounde',87,'DF'],['Cubarsi',85,'DF'],['Pedri',90,'MF'],['Yamal',91,'FW'],['Lewandowski',89,'FW']],
+'Bayern Munich':[['Neuer',87,'GK'],['Upamecano',85,'DF'],['Davies',86,'DF'],['Kimmich',89,'MF'],['Olise',88,'MF'],['Kane',92,'FW']],
+'PSG':[['Chevalier',86,'GK'],['Marquinhos',86,'DF'],['Hakimi',88,'DF'],['Vitinha',89,'MF'],['Dembele',90,'FW'],['Kvaratskhelia',88,'FW']],
+'Jeju':[['Kim Dong-jun',75,'GK'],['Lim Chae-min',73,'DF'],['An Tae-hyun',72,'DF'],['Nam Tae-hee',76,'MF'],['Yuri',74,'FW'],['Kim Seung-sub',73,'FW']]
+};
+function getPlayers(team){ if(PLAYERS[team]) return PLAYERS[team]; const base=[['GK',78,'GK'],['DF1',76,'DF'],['DF2',75,'DF'],['MF1',77,'MF'],['MF2',76,'MF'],['FW1',78,'FW']]; return base.map((p,i)=>[team+' '+(i+1), p[1], p[2]]); }
+function startGuest(){
+  isGuest=true; currentUser={email:'guest'};
+  document.getElementById('loginCard').style.display='none';
+  document.getElementById('gameArea').classList.remove('hidden');
+  document.getElementById('topStatus').textContent='게스트로 플레이 중';
+  document.getElementById('authMsg').textContent='';
+  renderLeagues(); renderTeams(); window.scrollTo(0,0);
+}
+const SUPABASE_URL='https://nfrntmxfexvemfjvcldx.supabase.co';
+const SUPABASE_ANON_KEY='여기에_legacy_anon_eyJ키를_넣어주세요';
+let sb=null;
+try{
+  if(window.supabase && SUPABASE_URL.indexOf('https://')===0 && SUPABASE_ANON_KEY.indexOf('eyJ')===0){
+    sb=window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+}catch(e){ console.log('supabase off, guest mode',e); sb=null; }
+function msg(t,ok){ const el=document.getElementById('authMsg'); el.textContent=t; el.className='msg '+(ok?'ok':''); }
+async function doSignup(){
+  const e=document.getElementById('email').value.trim(), p=document.getElementById('pw').value;
+  if(!e||p.length<6) return msg('이메일이랑 비밀번호 6자 이상 입력해줘');
+  if(!sb) return msg('Supabase 키가 아직 안 맞았어. 게스트로 해보기 눌러서 먼저 해봐, 키는 나중에 바꿔도 돼');
+  const {data,error}=await sb.auth.signUp({email:e,password:p});
+  if(error) return msg(error.message.includes('already')?'이미 가입됐어. 로그인 눌러봐':error.message);
+  if(data.user && !data.user.email_confirmed_at) return msg('가입 완료! Supabase에서 Confirm email을 껐다면 바로 로그인돼. 안 되면 메일함 확인해봐');
+  msg('가입 완료! 로그인 눌러봐',true);
+}
+async function doLogin(){
+  const e=document.getElementById('email').value.trim(), p=document.getElementById('pw').value;
+  if(!sb) return msg('Supabase 키가 안 맞았어. 게스트로 먼저 해봐');
+  const {data,error}=await sb.auth.signInWithPassword({email:e,password:p});
+  if(error) return msg(error.message.includes('Email not confirmed')?'메일 확인이 필요해. Supabase Authentication > Email > Confirm email을 꺼봐':error.message);
+  currentUser=data.user; isGuest=false;
+  document.getElementById('loginCard').style.display='none';
+  document.getElementById('gameArea').classList.remove('hidden');
+  document.getElementById('topStatus').textContent=e+' 님';
+  renderLeagues(); renderTeams();
+}
+async function doLogout(){ if(sb) await sb.auth.signOut(); location.reload(); }
+function renderLeagues(){
+  document.getElementById('leagueList').innerHTML=Object.keys(LEAGUES).map(l=>`<div class="league ${l===selectedLeague?'sel':''}" onclick="pickLeague('${l}')"><b>${l}</b><div class="small">${LEAGUES[l].length}팀</div></div>`).join('');
+}
+function pickLeague(l){ selectedLeague=l; selectedTeam=null; renderLeagues(); renderTeams(); }
+function renderTeams(){
+  document.getElementById('teamLeague').textContent='- '+selectedLeague;
+  document.getElementById('teamList').innerHTML=LEAGUES[selectedLeague].map(t=>`<div class="team ${t===selectedTeam?'sel':''}" onclick="pickTeam('${t}')"><b>${t}</b><span class="small">OVR ${Math.round(getPlayers(t).reduce((a,p)=>a+p[1],0)/getPlayers(t).length)}</span></div>`).join('');
+}
+function pickTeam(t){ selectedTeam=t; renderTeams(); }
+function startSeason(){
+  if(!selectedTeam) return document.getElementById('seasonMsg').textContent='팀을 먼저 골라줘';
+  const ps=getPlayers(selectedTeam);
+  mySave={team:selectedTeam,league:selectedLeague,formation:document.getElementById('formation').value,diff:document.getElementById('diff').value,players:ps.map(p=>({name:p[0],ovr:p[1],pos:p[2]})),points:0,played:0,goals:0};
+  document.getElementById('myClubCard').style.display='block';
+  document.getElementById('tacticCard').style.display='block';
+  document.getElementById('myClubName').textContent=selectedTeam+' ('+selectedLeague+')';
+  document.getElementById('myClubOvr').textContent='평균 OVR '+Math.round(ps.reduce((a,p)=>a+p[1],0)/ps.length);
+  document.getElementById('myClubInfo').textContent='포메이션: '+mySave.formation+' · 난이도: '+mySave.diff;
+  document.getElementById('seasonMsg').textContent='시즌 시작! 아래에서 경기해봐';
+  document.getElementById('seasonMsg').className='msg ok';
+  renderPitch(); saveLocal();
+}
+const FORM_POS={'4-3-3':[[50,88],[20,68],[40,72],[60,72],[80,68],[35,45],[50,50],[65,45],[20,20],[50,18],[80,20]],'4-4-2':[[50,88],[20,68],[40,72],[60,72],[80,68],[20,42],[40,45],[60,45],[80,42],[35,18],[65,18]],'4-2-3-1':[[50,88],[20,68],[40,72],[60,72],[80,68],[35,52],[65,52],[20,32],[50,30],[80,32],[50,14]],'3-5-2':[[50,88],[25,70],[50,74],[75,70],[15,42],[35,48],[50,52],[65,48],[85,42],[35,16],[65,16]],'4-3-1-2':[[50,88],[20,68],[40,72],[60,72],[80,68],[30,45],[50,50],[70,45],[50,28],[35,14],[65,14]]};
+let selIdx=-1;
+function renderPitch(){
+  if(!mySave) return; const pos=FORM_POS[mySave.formation]||FORM_POS['4-3-3'];
+  const pitch=document.getElementById('pitch'); pitch.innerHTML='';
+  mySave.players.slice(0,11).forEach((pl,i)=>{
+    const [x,y]=pos[i]||[50,50];
+    const d=document.createElement('div'); d.className='dot'+(i===selIdx?' sel':''); d.style.left='calc('+x+'% - 22px)'; d.style.top='calc('+y+'% - 22px)'; d.textContent=pl.name.split(' ').pop()+'\n'+pl.ovr;
+    d.onclick=()=>{ if(selIdx===-1){selIdx=i; renderPitch();} else { const tmp=mySave.players[selIdx]; mySave.players[selIdx]=mySave.players[i]; mySave.players[i]=tmp; document.getElementById('compareBox').innerHTML='자리 바꿈: '+tmp.name+' ('+tmp.ovr+') ↔ '+mySave.players[selIdx].name+' ('+mySave.players[selIdx].ovr+')'; selIdx=-1; renderPitch(); } };
+    pitch.appendChild(d);
+  });
+}
 function playMatch(){
-if(!myTeam) return alert("팀 먼저 선택해!");
-const btn=document.getElementById("startBtn"); btn.disabled=true; btn.innerText="경기 중...";
-let min=0, home=0, away=0, log=document.getElementById("matchLog"); log.innerHTML="";
-let beforeTactic = formation;
-let timer=setInterval(()=>{
-min+=5; document.getElementById("matchMin").innerText=min+"'";
-let scorer = squad.filter(p=>p.starter && p.pos!=="CB" && p.pos!=="GK" && p.pos!=="LB" && p.pos!=="RB")[Math.floor(Math.random()*5)];
-// CB는 골 안 넣음, 하프라인 슛 없음 - 공격진만 박스 안에서 슛
-if(Math.random()<0.28 && scorer){ home++; goalsFor++; log.innerHTML+="⚽ "+min+"' "+scorer.name+" 골! 박스 안에서 침착하게!<br>"; document.getElementById("ball").style.left=(40+Math.random()*20)+"%"; document.getElementById("ball").style.top=(15+Math.random()*10)+"%"; }
-else if(Math.random()<0.18){ away++; log.innerHTML+="😭 "+min+"' 상대 득점...<br>"; }
-else { log.innerHTML+=min+"' "+(scorer?scorer.name:"우리 팀")+" 공격 시도...<br>"; }
-log.scrollTop=log.scrollHeight;
-document.getElementById("scoreBoard").innerText=home+" - "+away;
-if(min>=90){ clearInterval(timer); played++; if(home>away){wins++;points+=3; if(goalsUnlocked<5) goalsUnlocked++;} else if(home===away) points+=1;
-btn.disabled=false; btn.innerText="▶ 경기 시작";
-document.getElementById("report").innerHTML="전술 Before: "+beforeTactic+" → After: "+formation+"<br>결과: "+home+"-"+away+" · 득점: "+goalsFor+" · 승점: "+points+"<br>다음 경기는 체력을 보고 교체해줘.";
-updateInfo(); saveGame(true); loadRank();
+  if(!mySave) return; const teams=LEAGUES[mySave.league].filter(t=>t!==mySave.team); const opp=teams[Math.floor(Math.random()*teams.length)];
+  const myOvr=mySave.players.reduce((a,p)=>a+p.ovr,0)/mySave.players.length; const oppOvr=78+Math.random()*8;
+  let myGoals=Math.max(0,Math.round((myOvr-oppOvr)/6+Math.random()*2.5)); let oppGoals=Math.max(0,Math.round((oppOvr-myOvr)/6+Math.random()*2));
+  if(myGoals===oppGoals) myGoals++;
+  const scorer=mySave.players.filter(p=>p.pos==='FW'||p.pos==='MF')[Math.floor(Math.random()*Math.max(1,mySave.players.filter(p=>p.pos==='FW'||p.pos==='MF').length))];
+  mySave.played++; mySave.goals+=myGoals; if(myGoals>oppGoals) mySave.points+=3; else if(myGoals===oppGoals) mySave.points+=1;
+  document.getElementById('matchResult').innerHTML=`<div style="background:#eff6ff;padding:12px;border-radius:10px"><b>FT ${mySave.team} ${myGoals} - ${oppGoals} ${opp}</b><div class="small">득점: ${scorer?scorer.name:'-'} · ${mySave.points}점 / ${mySave.played}경기</div></div>`;
+  saveLocal(); saveNow(true);
 }
-},400);
+function showTable(){
+  const rows=LEAGUES[mySave.league].map(t=>({team:t,pts:t===mySave.team?mySave.points:Math.floor(Math.random()*mySave.points+5)}));
+  rows.sort((a,b)=>b.pts-a.pts);
+  document.getElementById('tableArea').innerHTML='<h3>순위표</h3><table>'+rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.team}</td><td>${r.pts}점</td></tr>`).join('')+'</table>';
 }
-function subPlayer(){ let bench=squad.find(p=>!p.starter); let tired=squad.find(p=>p.starter && p.stamina<70) || squad[0]; if(bench){ bench.starter=true; tired.starter=false; bench.stamina=100; alert(bench.name+" 투입! "+tired.name+" 아웃"); renderSquad(); } else alert("교체할 선수가 없어"); }
-function renderMarket(){ const el=document.getElementById("marketList"); el.innerHTML=""; MARKET.forEach(m=>{ const d=document.createElement("div"); d.className="card"; d.innerHTML="<b>"+m.name+"</b> "+m.pos+" OVR "+m.ovr+"<br><span class='small'>소속: "+m.from+" · 가격: "+m.price+"</span><br><button style='margin-top:8px' onclick='buy(\""+m.name+"\","+m.price+",\""+m.from+"\")'>영입하기</button>"; el.appendChild(d); }); }
-function buy(name,price,from){ if(myTeam && from===myTeam.name) return alert("내 팀 선수는 못 사!"); if(myTeam && ((myTeam.name==="【entity-Real Madrid¦canonical_name=Real Madrid】"&&from==="【entity-Barcelona¦canonical_name=Barcelona】")||(myTeam.name==="【entity-Barcelona¦canonical_name=Barcelona】"&&from==="【entity-Real Madrid¦canonical_name=Real Madrid】"))) return alert("라이벌 팀 직접 이적은 차단됨! 현실적으로 불가능해."); if(budget<price) return alert("예산 부족!"); budget-=price; squad.push({name:name,pos:"ST",ovr:88,num:99,stamina:100,starter:false}); alert(name+" 영입 완료!"); renderSquad(); saveGame(true); }
-
-// ============ 계정 / 저장 ============
-async function signUp(){ const e=document.getElementById("email").value, p=document.getElementById("pw").value; if(!supabaseClient) return alert("Supabase 키를 먼저 넣어줘!"); const {data,error}=await supabaseClient.auth.signUp({email:e,password:p}); if(error) return document.getElementById("authMsg").innerText=error.message; document.getElementById("authMsg").innerText="가입 완료! 메일 확인 후 로그인해."; }
-async function signIn(){ const e=document.getElementById("email").value, p=document.getElementById("pw").value; if(!supabaseClient){ isGuest=true; currentUser={id:"guest"}; document.getElementById("game").style.display="block"; document.getElementById("authStatus").innerText="게스트 모드 (Supabase 키 없음)"; renderTeams(); return; } const {data,error}=await supabaseClient.auth.signInWithPassword({email:e,password:p}); if(error) return document.getElementById("authMsg").innerText=error.message; currentUser=data.user; document.getElementById("game").style.display="block"; document.getElementById("authStatus").innerText="로그인: "+e; document.getElementById("authMsg").innerText="로그인 성공! 내 세이브 불러오는 중..."; renderTeams(); loadGame(); }
-async function signOut(){ if(supabaseClient) await supabaseClient.auth.signOut(); currentUser=null; document.getElementById("game").style.display="none"; document.getElementById("authStatus").innerText="로그인 필요"; }
-function continueGuest(){ isGuest=true; currentUser={id:"guest-"+Date.now()}; document.getElementById("game").style.display="block"; document.getElementById("authStatus").innerText="게스트 모드"; renderTeams(); }
-
-async function saveGame(silent){ if(!myTeam) return; const data={team:myTeam.name,league,formation,difficulty,budget,points,wins,played,goalsFor,squad,goalsUnlocked}; localStorage.setItem("fml_save_"+(currentUser?currentUser.id:"guest"), JSON.stringify(data)); if(supabaseClient && currentUser && !isGuest){ await supabaseClient.from("fm_saves").upsert({user_id:currentUser.id, save_data:data, updated_at:new Date().toISOString()}, {onConflict:"user_id"}); } if(!silent) alert("저장 완료!"); }
-async function loadGame(){ let raw=localStorage.getItem("fml_save_"+(currentUser?currentUser.id:"guest")); if(supabaseClient && currentUser && !isGuest){ const {data}=await supabaseClient.from("fm_saves").select("*").eq("user_id",currentUser.id).single(); if(data && data.save_data) raw=JSON.stringify(data.save_data); } if(!raw) return; try{ const d=JSON.parse(raw); league=d.league; myTeam={name:d.team,players:[]}; formation=d.formation; difficulty=d.difficulty; budget=d.budget; points=d.points; wins=d.wins; played=d.played; goalsFor=d.goalsFor; squad=d.squad; goalsUnlocked=d.goalsUnlocked||2; document.getElementById("myTeamName").innerText=d.team; renderTeams(); renderSquad(); updateInfo(); }catch(e){} }
-
-async function loadRank(){ if(!supabaseClient) return document.getElementById("rankList").innerHTML="Supabase 키를 넣으면 랭킹이 보여"; const {data}=await supabaseClient.from("fm_rankings").select("*").order("points",{ascending:false}).limit(10); if(!data||!data.length) return document.getElementById("rankList").innerHTML="아직 랭킹이 없어. 시즌 끝나면 등록돼."; document.getElementById("rankList").innerHTML=data.map((r,i)=>"<div>"+(i+1)+"위 "+(r.username||"익명")+" - "+r.points+"점 ("+(r.team||"")+")</div>").join(""); }
-async function sendFeedback(){ const t=document.getElementById("fbText").value; if(!t) return alert("내용 적어줘"); if(supabaseClient && currentUser) await supabaseClient.from("fm_feedback").insert({user_id:currentUser.id, content:t}); else localStorage.setItem("fb_"+Date.now(),t); document.getElementById("fbMsg").innerText="피드백 고마워!"; document.getElementById("fbText").value=""; }
-
-renderTeams();
+function showMarket(){
+  const market=[['Mbappe','Real Madrid / La Liga',180],['Haaland','Man City / Premier League',170],['Vinicius','Real Madrid / La Liga',160],['Yamal','Barcelona / La Liga',150],['Saka','Arsenal / Premier League',130],['Kane','Bayern / Bundesliga',120]];
+  document.getElementById('marketArea').innerHTML='<h3>이적시장 - Vinicius는 La Liga에서만 와</h3>'+market.map(m=>`<div class="team"><b>${m[0]}</b><span>${m[1]} · €${m[2]}M</span></div>`).join('');
+}
+function saveLocal(){ if(mySave) localStorage.setItem('fml_save',JSON.stringify(mySave)); }
+async function saveNow(silent){
+  saveLocal();
+  if(!sb || isGuest){ if(!silent) alert('이 기기에 저장됐어 (게스트)'); return; }
+  if(!currentUser) return;
+  const {error}=await sb.from('fm_saves').upsert({user_id:currentUser.id, save_data:mySave});
+  if(error && !silent) alert('저장 실패: '+error.message+' - Supabase RLS 정책 확인해봐'); else if(!silent) alert('Supabase에 저장됐어!');
+}
 </script>
-</body>
-</html>
+</body></html>
